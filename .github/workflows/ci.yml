@@ -53,33 +53,29 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+      - name: Set up Go
+        uses: actions/setup-go@d35c59abb061a4a6817a80d2a3462bb71c922f2a
         with:
-          components: rustfmt, clippy
+          go-version: '1.27'
 
-      - name: Cache cargo
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@735343b667d3e6f6584b9e934b38787a60a9f082
         with:
-          path: |
-            ~/.cargo/bin/
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            target/
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          bun-version: latest
 
-      - name: rustfmt
-        run: cargo fmt --all -- --check
+      - name: Web typecheck & build
+        working-directory: web
+        run: |
+          bun install --frozen-lockfile || bun install
+          bun run typecheck
+          bun run build
 
-      - name: clippy
-        run: cargo clippy --all-targets --all-features -- -D warnings
-
-      - name: cargo test
-        run: cargo test --all-features
+      - name: Go test
+        run: go test -race ./...
 
       - name: Observability endpoints
         run: |
-          grep -R --include='*.rs' -E '/health|/metrics' . || echo "No /health or /metrics endpoint found"
+          grep -R --include='*.go' -E '/healthz|/api/v1/ops/summary' . || echo "No /healthz endpoint found"
 
   security:
     name: security

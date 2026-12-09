@@ -1,0 +1,120 @@
+@import "@moonwitness/assets/fonts.css";
+@import "@moonwitness/ui/styles/tokens.css";
+@import "@moonwitness/ui/components.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--mw-paper, #0f1115);
+  color: var(--mw-ink, #eceef2);
+  font-family: var(--mw-font-sans, "Source Sans 3", system-ui, sans-serif);
+}
+
+.noc-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.noc-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--mw-border, #2a2f3a);
+  background: var(--mw-paper-raised, #151821);
+}
+
+.noc-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.noc-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--mw-border, #2a2f3a);
+  background: var(--mw-muted, #12151c);
+}
+
+.noc-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.noc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.noc-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+.noc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+}
+
+.noc-table-wrap {
+  overflow-x: auto;
+}
+
+.noc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.noc-table th,
+.noc-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--mw-border, #2a2f3a);
+}
+
+.noc-code {
+  margin: 0;
+  padding: 12px;
+  border-radius: 6px;
+  background: #0b0d11;
+  border: 1px solid var(--mw-border, #2a2f3a);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+.noc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

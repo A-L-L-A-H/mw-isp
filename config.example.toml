@@ -1,5 +1,0 @@
-# MoonWitness ISP & RADIUS Server Configuration (SQLite edge runtime)
-# Copy to config.toml and adjust as needed (or set MW_ISP_DB_PATH / MW_ISP_ADMIN_TOKEN env vars)
-
-db_path = "isp.db"
-admin_token = "moonwitness-radius-admin"

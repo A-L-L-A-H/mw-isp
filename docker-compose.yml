@@ -1,4 +1,4 @@
-# MoonWitness ISP & RADIUS server (SQLite edge runtime).
+# MoonWitness ISP & RADIUS server (Go 1.27 ToughRADIUS engine, SQLite WAL edge runtime).
 services:
   isp:
     build:
@@ -8,27 +8,23 @@ services:
     ports:
       - '1812:1812/udp'
       - '1813:1813/udp'
-      - '3000:3000'
+      - '1816:1816'
     environment:
-      # SQLite database file location (created and migrated on startup).
-      - MW_ISP_DB_PATH=/data/isp.db
-      # Admin API bearer token. Unset in production deployments so the binary
-      # derives it from MW_INTERNAL_SECRET/JWT_SECRET; set here only for local runs.
-      - MW_ISP_ADMIN_TOKEN=${MW_ISP_ADMIN_TOKEN:-local-admin-token}
-      - RUST_LOG=info
-    # CLI flags: RADIUS auth 1812/udp, accounting 1813/udp, HTTP admin API on 3000.
-    command:
-      [
-        './moonwitness-isp',
-        '--radius-addr',
-        '0.0.0.0:1812',
-        '--acct-addr',
-        '0.0.0.0:1813',
-        '--http-addr',
-        '0.0.0.0:3000',
-      ]
+      - MW_ISP_DB_DSN=file:/data/mw-isp.db
+      - MW_ISP_HTTP_ADDR=0.0.0.0:1816
+      - MW_ISP_RADIUS_AUTH_ADDR=0.0.0.0:1812
+      - MW_ISP_RADIUS_ACCT_ADDR=0.0.0.0:1813
+      - MW_ISP_ADMIN_TOKEN=${MW_ISP_ADMIN_TOKEN:-}
+    read_only: true
+    tmpfs:
+      - /tmp
     volumes:
       - isp_data:/data
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:1816/healthz']
+      interval: 30s
+      timeout: 3s
+      retries: 3
     restart: unless-stopped
 
 volumes:
