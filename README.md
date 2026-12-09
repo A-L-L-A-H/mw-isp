@@ -1,36 +1,19 @@
-# mw-isp — Rust ISP, RADIUS, and FTTx control-plane service.
+# mw-isp (Go 1.27 ToughRADIUS Engine)
 
-**Repository:** [`A-L-L-A-H/mw-isp`](https://github.com/A-L-L-A-H/mw-isp) · **Stack:** Rust 1.89 · axum · tokio · SQLite
+Unified ISP RADIUS, CoA, TR-069 ACS, and NOC management console built on Go 1.27 + React 19 (`@moonwitness/ui`).
 
-## What it does
+## Architecture
 
-Provides RADIUS authentication and accounting with delta quotas plus a signed HTTP control contract.
+- **RADIUS Core** (`internal/radiusd/`): UDP Auth (`:1812`, PAP & CHAP, expiry, quota, concurrency), UDP Acct (`:1813`, 64-bit Gigawords & delta quota tracking), optional RadSec TLS (`MW_ISP_RADSEC_ADDR`), RFC 5176 CoA Disconnect (`:3799`).
+- **Vendor Adapters** (`internal/vendor/`): MikroTik Vendor `14988` (`Mikrotik-Rate-Limit`) + RouterOS `.rsc` provisioning generator, Cisco AVPair (`9`), Huawei (`2011`).
+- **TR-069 / FTTx / Outage** (`internal/tr069/`, `internal/isp/`): CWMP Inform XML & GenieACS JSON parser on `/tr069/acs`, optical RX power thresholds, prepaid voucher batches, hysteresis outage detector with tenant-configurable templates.
+- **Storage** (`internal/store/`): SQLite WAL default (`MW_ISP_DB_DSN=file:mw-isp.db`) with PostgreSQL DSN support.
+- **NOC Console** (`web/`): Embedded React 19 + TypeScript + `@moonwitness/ui` (`moonwitness-compact` dark skin).
 
-## Quick start
+## Run
 
-```bash
-cp config.example.toml config.toml
-cargo run
+```powershell
+cd web; bun install; bun run typecheck; bun run build
+cd ..; go test -race ./...; go build -o ./bin/mw-isp.exe ./cmd/mw-isp
+./bin/mw-isp.exe serve
 ```
-
-## Verify
-
-```bash
-cargo check
-cargo test
-cargo build --release
-```
-
-## Configuration
-
-- **Port:** 1812/udp, 1813/udp, 3000/tcp
-- **Key configuration:** config.toml · RADIUS clients
-
-```bash
-docker build -t mw-isp .
-docker run -p 1812:1812/udp -p 1813:1813/udp -p 3000:3000 mw-isp
-```
-
-## Notes
-
-Replace the example RADIUS secret and admin token before any non-local deployment. License: AGPL-3.0-only.

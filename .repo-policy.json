@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0.0",
+  "template": "repo-strict/v1",
+  "branches": {
+    "allowed": ["dev", "main"],
+    "default": "dev",
+    "protected": ["main"],
+    "promotion": "dev -> main (PR only, never direct push)"
+  },
+  "worktree": {
+    "allowed": false
+  },
+  "workingTree": {
+    "mustBeCleanOnPush": true,
+    "noUntrackedExcept": [".repo-policy.json", ".repo-contract.json"]
+  },
+  "commits": {
+    "conventional": true,
+    "atomic": true,
+    "oneLogicalChange": true
+  },
+  "push": {
+    "auto": true,
+    "atomic": true,
+    "afterCommit": true
+  },
+  "ci": {
+    "auto": true,
+    "runner": ["self-hosted", "linux", "X64", "default"],
+    "requiredOn": ["dev", "main"]
+  },
+  "promotion": {
+    "autoMerge": true,
+    "matchHeadSha": true,
+    "gateOnChecks": true,
+    "manualOverride": false
+  },
+  "release": {
+    "engine": "release-please",
+    "autoMergeReleasePr": true,
+    "productionOnMain": true,
+    "deployVia": "coolify",
+    "requireQaPass": true
+  }
+}
