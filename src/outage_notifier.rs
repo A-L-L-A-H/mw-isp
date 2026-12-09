@@ -11,6 +11,36 @@ use sqlx::{Pool, Sqlite};
 /// Minimum link-down duration in seconds before an outage notification is sent.
 pub const HYSTERESIS_DEBOUNCE_SECS: i64 = 60;
 
+/// Environment variable allowing tenants to override the recovery notification copy.
+pub const RECOVERY_TEMPLATE_ENV_VAR: &str = "MW_ISP_RECOVERY_TEMPLATE";
+
+/// Default neutral recovery notification template.
+/// Supports `{tower_label}`, `{nas_ip}`, and `{incident_id}` placeholders.
+pub const DEFAULT_RECOVERY_TEMPLATE: &str = "[LAYANAN PULIH] Koneksi jaringan PPPoE/NAS pada titik {tower_label} ({nas_ip}) untuk insiden {incident_id} telah pulih dan normal kembali. Terima kasih atas kesabaran Anda.";
+
+fn render_recovery_template(
+    template: &str,
+    tower_label: &str,
+    nas_ip: &str,
+    incident_id: &str,
+) -> String {
+    template
+        .replace("{tower_label}", tower_label)
+        .replace("{nas_ip}", nas_ip)
+        .replace("{incident_id}", incident_id)
+}
+
+/// Render the recovery notification message from [`RECOVERY_TEMPLATE_ENV_VAR`] (if set and
+/// non-empty) or [`DEFAULT_RECOVERY_TEMPLATE`].
+pub fn render_recovery_message(tower_label: &str, nas_ip: &str, incident_id: &str) -> String {
+    let template = std::env::var(RECOVERY_TEMPLATE_ENV_VAR)
+        .ok()
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| DEFAULT_RECOVERY_TEMPLATE.to_string());
+    render_recovery_template(&template, tower_label, nas_ip, incident_id)
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct LinkObservationRequest {
     pub nas_ip: String,
@@ -319,9 +349,7 @@ impl OutageNotifier {
             .resolve_impacted_subscribers(nas_ip, &req.impacted_subscribers)
             .await?;
         let count = recipients.len();
-        let msg = format!(
-            "[LAYANAN PULIH] Alhamdulillah, koneksi jaringan PPPoE/NAS pada titik {tower_label} ({nas_ip}) untuk insiden {incident_id} telah pulih dan normal kembali. Terima kasih atas kesabaran Anda."
-        );
+        let msg = render_recovery_message(tower_label, nas_ip, &incident_id);
 
         self.insert_event(
             &incident_id,
@@ -546,8 +574,28 @@ mod tests {
         assert!(!clear.suppressed);
         assert_eq!(clear.event_type, "recovery_clear");
         assert!(clear.whatsapp_message_id.contains("LAYANAN PULIH"));
+        assert!(!clear.whatsapp_message_id.contains("Alhamdulillah"));
 
         let events = notifier.list_events(Some("10.10.0.1")).await.unwrap();
         assert_eq!(events.len(), 6);
+    }
+
+    #[test]
+    fn renders_neutral_default_and_custom_recovery_template() {
+        let default_msg =
+            render_recovery_template(DEFAULT_RECOVERY_TEMPLATE, "TOWER-01", "10.0.0.1", "INC-42");
+        assert_eq!(
+            default_msg,
+            "[LAYANAN PULIH] Koneksi jaringan PPPoE/NAS pada titik TOWER-01 (10.0.0.1) untuk insiden INC-42 telah pulih dan normal kembali. Terima kasih atas kesabaran Anda."
+        );
+        assert!(!default_msg.contains("Alhamdulillah"));
+
+        let custom_msg = render_recovery_template(
+            "[OK] {tower_label} @ {nas_ip} cleared ({incident_id})",
+            "TOWER-01",
+            "10.0.0.1",
+            "INC-42",
+        );
+        assert_eq!(custom_msg, "[OK] TOWER-01 @ 10.0.0.1 cleared (INC-42)");
     }
 }
